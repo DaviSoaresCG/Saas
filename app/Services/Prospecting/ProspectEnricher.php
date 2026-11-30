@@ -166,9 +166,9 @@ class ProspectEnricher
                 $profileData = $profileCall->body['output'] ?? $profileCall->body;
                 if (is_array($profileData)) {
                     $bioText = trim(implode("\n", array_filter([
-                        (string) ($profileData['biography'] ?? $profileData['bio'] ?? ''),
-                        (string) ($profileData['external_url'] ?? ''),
-                        (string) ($profileData['business_phone_number'] ?? $profileData['public_phone_number'] ?? ''),
+                        $this->stringifyField($profileData['biography'] ?? $profileData['bio'] ?? null),
+                        $this->stringifyField($profileData['external_url'] ?? null, ['url', 'link', 'value']),
+                        $this->stringifyField($profileData['business_phone_number'] ?? $profileData['public_phone_number'] ?? null),
                         is_array($profileData['bio_links'] ?? null) ? json_encode($profileData['bio_links'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '',
                     ])));
 
@@ -506,8 +506,14 @@ class ProspectEnricher
                 continue;
             }
 
-            $author = trim((string) ($review['author_name'] ?? $review['author'] ?? $review['reviewer_name'] ?? ($review['user']['name'] ?? '')));
-            $text = trim((string) ($review['text'] ?? $review['snippet'] ?? $review['comment'] ?? ''));
+            $author = $this->stringifyField(
+                $review['author_name'] ?? $review['author'] ?? $review['reviewer_name'] ?? ($review['user'] ?? null),
+                ['name', 'author_name', 'full_name', 'display_name', 'title']
+            );
+            $text = $this->stringifyField(
+                $review['text'] ?? $review['snippet'] ?? $review['comment'] ?? $review['content'] ?? null,
+                ['text', 'snippet', 'original', 'translated', 'value']
+            );
 
             if ($author === '' || str_contains(Str::ascii(mb_strtolower($author, 'UTF-8')), 'usuario do google')) {
                 continue;
@@ -515,6 +521,9 @@ class ProspectEnricher
 
             $timestamp = 0;
             $rawDate = $review['date'] ?? $review['timestamp'] ?? $review['published_at'] ?? null;
+            if (is_array($rawDate)) {
+                $rawDate = $this->stringifyField($rawDate, ['iso', 'date', 'timestamp', 'value']);
+            }
             if ($rawDate !== null && $rawDate !== '') {
                 try {
                     if (is_numeric($rawDate)) {
@@ -582,13 +591,14 @@ class ProspectEnricher
     private function extractOwnerFromGoogleReplies(array $reviews): ?string
     {
         foreach ($reviews as $review) {
-            $reply = trim((string) (
+            $reply = $this->stringifyField(
                 $review['owner_response']
                 ?? $review['owner_answer']
                 ?? $review['response_from_owner_text']
-                ?? (is_array($review['response'] ?? null) ? ($review['response']['text'] ?? '') : ($review['response'] ?? ''))
-                ?? ''
-            ));
+                ?? $review['response']
+                ?? null,
+                ['text', 'snippet', 'body', 'content', 'original', 'value']
+            );
 
             if ($reply === '') {
                 continue;
@@ -707,7 +717,7 @@ class ProspectEnricher
     private function extractOwnerFromInstagramPosts(array $posts): ?string
     {
         foreach ($posts as $post) {
-            $caption = trim((string) ($post['caption'] ?? $post['text'] ?? ''));
+            $caption = $this->stringifyField($post['caption'] ?? $post['text'] ?? null, ['text', 'caption', 'value']);
             if ($caption === '') {
                 continue;
             }
@@ -734,7 +744,7 @@ class ProspectEnricher
             return '';
         }
 
-        return trim((string) ($out['content'] ?? $out['markdown'] ?? $out['text'] ?? ''));
+        return $this->stringifyField($out['content'] ?? $out['markdown'] ?? $out['text'] ?? null, ['markdown', 'text', 'content', 'html', 'value']);
     }
 
     /**
@@ -753,14 +763,39 @@ class ProspectEnricher
                 continue;
             }
             $chunks[] = trim(implode(' ', array_filter([
-                (string) ($row['title'] ?? ''),
-                (string) ($row['snippet'] ?? $row['description'] ?? ''),
-                (string) ($row['content'] ?? ''),
-                (string) ($row['url'] ?? $row['link'] ?? ''),
+                $this->stringifyField($row['title'] ?? null),
+                $this->stringifyField($row['snippet'] ?? $row['description'] ?? null),
+                $this->stringifyField($row['content'] ?? null),
+                $this->stringifyField($row['url'] ?? $row['link'] ?? null),
             ])));
         }
 
         return implode("\n", array_filter($chunks));
+    }
+
+    /**
+     * Safely converts scalar or nested provider field arrays (e.g. author: ['name' => '...']) to a trimmed string.
+     *
+     * @param list<string> $nestedKeys
+     */
+    private function stringifyField(mixed $value, array $nestedKeys = ['name', 'text', 'snippet', 'title', 'value']): string
+    {
+        if (is_string($value) || is_int($value) || is_float($value)) {
+            return trim((string) $value);
+        }
+
+        if (is_array($value)) {
+            foreach ($nestedKeys as $key) {
+                if (isset($value[$key]) && (is_string($value[$key]) || is_int($value[$key]) || is_float($value[$key]))) {
+                    $clean = trim((string) $value[$key]);
+                    if ($clean !== '') {
+                        return $clean;
+                    }
+                }
+            }
+        }
+
+        return '';
     }
 
     private function extractInstagramHandleFromText(string $text): ?string

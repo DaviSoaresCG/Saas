@@ -61,9 +61,14 @@ class ProspectQualifier
             $ratingRaw = $place['rating'] ?? $place['stars'] ?? null;
             $reviewsRaw = $place['reviews'] ?? $place['reviewsCount'] ?? $place['reviews_count'] ?? $place['reviewCount'] ?? null;
 
+            $placeId = isset($place['place_id']) ? (string) $place['place_id'] : (isset($place['cid']) ? (string) $place['cid'] : null);
+
             $mapsUrl = trim((string) ($place['url'] ?? $place['link'] ?? $place['maps_url'] ?? $place['google_maps_url'] ?? ''));
             if ($mapsUrl !== '' && !preg_match('/^https?:\/\//i', $mapsUrl)) {
                 $mapsUrl = '';
+            }
+            if ($mapsUrl === '' && !empty($placeId)) {
+                $mapsUrl = 'https://www.google.com/maps/place/?q=place_id:' . rawurlencode($placeId);
             }
 
             $normalized[] = [
@@ -77,7 +82,7 @@ class ProspectQualifier
                 'google_rating' => is_numeric($ratingRaw) ? round((float) $ratingRaw, 1) : null,
                 'google_reviews_count' => is_numeric($reviewsRaw) ? (int) $reviewsRaw : null,
                 'google_maps_url' => $mapsUrl !== '' ? $mapsUrl : null,
-                'place_id' => isset($place['place_id']) ? (string) $place['place_id'] : (isset($place['cid']) ? (string) $place['cid'] : null),
+                'place_id' => $placeId,
                 'niche' => $niche,
             ];
         }
