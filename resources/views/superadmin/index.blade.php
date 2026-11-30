@@ -19,6 +19,11 @@
                 </p>
             </div>
             <div class="flex items-center gap-2">
+                <a href="{{ route('superadmin.crm.index') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/25 transition-all">
+                    <i data-lucide="target" class="h-4 w-4"></i>
+                    CRM Prospecção
+                </a>
                 <a href="{{ route('counpons.index') }}"
                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 shadow-lg shadow-purple-600/25 transition-all">
                     <i data-lucide="ticket" class="h-4 w-4"></i>

@@ -87,6 +87,12 @@
                         </a>
                     @endif
 
+                    <a href="{{ route('superadmin.crm.index') }}"
+                       class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 hover:text-white transition-all">
+                        <i data-lucide="target" class="h-3.5 w-3.5 text-emerald-400"></i>
+                        CRM Prospecção
+                    </a>
+
                     <a href="{{ route('counpons.index') }}"
                        class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 hover:text-white transition-all">
                         <i data-lucide="ticket" class="h-3.5 w-3.5 text-purple-400"></i>
@@ -123,6 +129,11 @@
                                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
                                 <i data-lucide="crown" class="h-4 w-4 text-amber-400"></i>
                                 Visão Geral Super Admin
+                            </a>
+                            <a href="{{ route('superadmin.crm.index') }}"
+                               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                                <i data-lucide="target" class="h-4 w-4 text-emerald-400"></i>
+                                CRM de Prospecção
                             </a>
                             <a href="{{ route('counpons.index') }}"
                                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">

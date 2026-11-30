@@ -15,6 +15,7 @@ use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CounponsController;
 use App\Http\Controllers\GrupoController;
 use App\Http\Controllers\SuperAdminController;
+use App\Http\Controllers\SuperAdminCrmController;
 use App\Http\Controllers\LayoutController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,17 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::delete('/users/{user}/atributos', [SuperAdminController::class, 'deleteAtributos'])->name('users.delete-atributos');
     Route::delete('/users/{user}/wipe', [SuperAdminController::class, 'wipeAll'])->name('users.wipe');
     Route::delete('/users/{user}/account', [SuperAdminController::class, 'deleteUserAccount'])->name('users.delete-account');
+
+    // CRM de Prospecção
+    Route::prefix('crm')->name('crm.')->controller(SuperAdminCrmController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/export', 'export')->name('export');
+        Route::get('/{contact}', 'show')->name('show')->whereNumber('contact');
+        Route::get('/{contact}/edit', 'edit')->name('edit')->whereNumber('contact');
+        Route::put('/{contact}', 'update')->name('update')->whereNumber('contact');
+    });
 });
 
 /*
