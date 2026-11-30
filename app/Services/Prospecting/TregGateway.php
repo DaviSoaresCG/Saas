@@ -10,6 +10,13 @@ use Throwable;
 class TregGateway
 {
     public const TOOL_GOOGLE_MAPS = 'treg.google.serp.maps';
+    public const TOOL_GOOGLE_MAPS_REVIEWS = 'treg.google.maps.reviews';
+    public const TOOL_INSTAGRAM_PROFILE = 'treg.instagram.user.profile';
+    public const TOOL_INSTAGRAM_POSTS = 'treg.instagram.user.posts';
+    public const TOOL_WEB_EXTRACT = 'treg.web.extract';
+    public const TOOL_WEB_SEARCH = 'treg.web.search';
+
+    public const ENRICHMENT_MAX_COST_USD = 0.005;
 
     private string $baseUrl;
     private ?string $token;
@@ -133,6 +140,82 @@ class TregGateway
                 'q' => $query,
                 'country' => $country,
                 'language' => $language,
+            ],
+            maxCostUsd: $maxCostUsd,
+            method: 'POST',
+        );
+    }
+
+    public function getGoogleMapsReviews(
+        string $placeId,
+        int $limit = 5,
+        ?float $maxCostUsd = self::ENRICHMENT_MAX_COST_USD,
+    ): TregCallResult {
+        return $this->call(
+            toolId: self::TOOL_GOOGLE_MAPS_REVIEWS,
+            payload: [
+                'place_id' => $placeId,
+                'limit' => $limit,
+                'sort' => 'newest',
+            ],
+            maxCostUsd: $maxCostUsd,
+            method: 'POST',
+        );
+    }
+
+    public function getInstagramProfile(
+        string $username,
+        ?float $maxCostUsd = self::ENRICHMENT_MAX_COST_USD,
+    ): TregCallResult {
+        return $this->call(
+            toolId: self::TOOL_INSTAGRAM_PROFILE,
+            payload: [
+                'username' => ltrim(trim($username), '@'),
+            ],
+            maxCostUsd: $maxCostUsd,
+            method: 'POST',
+        );
+    }
+
+    public function getInstagramPosts(
+        string $username,
+        ?float $maxCostUsd = self::ENRICHMENT_MAX_COST_USD,
+    ): TregCallResult {
+        return $this->call(
+            toolId: self::TOOL_INSTAGRAM_POSTS,
+            payload: [
+                'username' => ltrim(trim($username), '@'),
+            ],
+            maxCostUsd: $maxCostUsd,
+            method: 'POST',
+        );
+    }
+
+    public function extractWebPage(
+        string $url,
+        ?float $maxCostUsd = self::ENRICHMENT_MAX_COST_USD,
+    ): TregCallResult {
+        return $this->call(
+            toolId: self::TOOL_WEB_EXTRACT,
+            payload: [
+                'url' => $url,
+            ],
+            maxCostUsd: $maxCostUsd,
+            method: 'POST',
+        );
+    }
+
+    public function searchWeb(
+        string $query,
+        int $limit = 5,
+        ?float $maxCostUsd = self::ENRICHMENT_MAX_COST_USD,
+    ): TregCallResult {
+        return $this->call(
+            toolId: self::TOOL_WEB_SEARCH,
+            payload: [
+                'q' => $query,
+                'limit' => $limit,
+                'contents' => true,
             ],
             maxCostUsd: $maxCostUsd,
             method: 'POST',

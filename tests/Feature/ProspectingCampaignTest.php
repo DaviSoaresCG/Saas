@@ -80,6 +80,7 @@ test('campaign filters boundary reviews and rating, prioritizes across queries, 
             ->push(['output' => ['places' => $placesQuery1]], 200, ['X-Treg-Cost-Micro' => '5000'])
             ->push(['output' => ['places' => $placesQuery2]], 200, ['X-Treg-Cost-Micro' => '2000'])
             ->push(['output' => ['places' => []]], 200, ['X-Treg-Cost-Micro' => '1000']),
+        'https://treg.to/call/*' => Http::response(['output' => []], 200, ['X-Treg-Cost-Micro' => '0']),
     ]);
 
     $response = $this->actingAs($superAdmin)->post(route('superadmin.crm.campaigns.store'), [
@@ -100,7 +101,7 @@ test('campaign filters boundary reviews and rating, prioritizes across queries, 
     expect($campaign->valid_created_count)->toBe(5);
     expect($campaign->spent_micro)->toBe(5000);
     expect($campaign->projectedTotalMicro())->toBe(7000);
-    Http::assertSentCount(1);
+    expect(Http::recorded(fn ($req) => $req->url() === 'https://treg.to/call/treg.google.serp.maps'))->toHaveCount(1);
 
     // The 5 created contacts MUST be the 3 "Não" + 2 "Só Instagram" (NOT "Moda Com Site A" yet!)
     $pilotCompanies = CrmContact::where('campaign_id', $campaign->id)->orderBy('id')->pluck('company_name')->all();
@@ -176,6 +177,7 @@ test('campaign stops immediately in budget_stopped before exceeding hard cap of 
                     ],
                 ],
             ], 200, ['X-Treg-Cost-Micro' => '20000']),
+        'https://treg.to/call/*' => Http::response(['output' => []], 200, ['X-Treg-Cost-Micro' => '0']),
     ]);
 
     $this->actingAs($superAdmin)->post(route('superadmin.crm.campaigns.store'), [
@@ -194,7 +196,7 @@ test('campaign stops immediately in budget_stopped before exceeding hard cap of 
     expect($campaign->spent_micro)->toBeLessThanOrEqual(800000);
     expect($campaign->valid_created_count)->toBe(2);
 
-    Http::assertSentCount(1);
+    expect(Http::recorded(fn ($req) => $req->url() === 'https://treg.to/call/treg.google.serp.maps'))->toHaveCount(1);
     expect(CrmContact::where('campaign_id', $campaign->id)->count())->toBe(2);
 });
 
@@ -253,6 +255,7 @@ test('artisan command runs pilot and approves continuation without repeating alr
             200,
             ['X-Treg-Cost-Micro' => '2500']
         ),
+        'https://treg.to/call/*' => Http::response(['output' => []], 200, ['X-Treg-Cost-Micro' => '0']),
     ]);
 
     $this->artisan('crm:prospect', [
@@ -268,7 +271,7 @@ test('artisan command runs pilot and approves continuation without repeating alr
     expect($campaign)->not->toBeNull();
     expect($campaign->status)->toBe(ProspectingCampaign::STATUS_AWAITING_APPROVAL);
     expect($campaign->valid_created_count)->toBe(5);
-    Http::assertSentCount(1);
+    expect(Http::recorded(fn ($req) => $req->url() === 'https://treg.to/call/treg.google.serp.maps'))->toHaveCount(1);
 
     $this->artisan('crm:prospect', [
         '--campaign' => $campaign->id,
@@ -278,6 +281,6 @@ test('artisan command runs pilot and approves continuation without repeating alr
     $campaign->refresh();
     expect($campaign->status)->toBe(ProspectingCampaign::STATUS_COMPLETED);
     expect($campaign->valid_created_count)->toBe(7);
-    // Pool still had 2 'Não' leads -> zero extra HTTP calls!
-    Http::assertSentCount(1);
+    // Pool still had 2 'Não' leads -> zero extra Maps HTTP calls!
+    expect(Http::recorded(fn ($req) => $req->url() === 'https://treg.to/call/treg.google.serp.maps'))->toHaveCount(1);
 });

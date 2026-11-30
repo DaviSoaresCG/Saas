@@ -13,6 +13,7 @@ class ProspectingCampaignRunner
     public function __construct(
         private readonly TregGateway $treg,
         private readonly ProspectQualifier $qualifier,
+        private readonly ProspectEnricher $enricher,
     ) {
     }
 
@@ -201,9 +202,19 @@ class ProspectingCampaignRunner
                     continue;
                 }
 
-                // 2c. Brazilian mobile phone validation (fallback enrichment plugs here in Ticket 03)
-                $formattedPhone = CrmContact::formatBrazilianMobile($candidate['phone'] ?? null);
+                // 2c. Multi-source enrichment (reviews, website, CNPJ/web search, Instagram, fallback mobile & owner)
+                $enrichment = $this->enricher->enrich($campaign, $candidate);
+                $formattedPhone = $enrichment->primaryPhone;
+
                 if ($formattedPhone === null) {
+                    if ($enrichment->budgetStopped) {
+                        // Budget cap hit before fallback discovery could finish -> return candidate to pool
+                        array_unshift($pool, $candidate);
+                        unset($evaluatedNames[$normalizedName]);
+                        $budgetStopped = true;
+                        break;
+                    }
+
                     $this->recordCandidate(
                         $campaign,
                         $candidate,
@@ -211,26 +222,56 @@ class ProspectingCampaignRunner
                         ProspectingCandidate::STATUS_NO_CONTACT,
                         'Sem contato',
                         null,
-                        $discardSummary
+                        $discardSummary,
+                        $enrichment->costMicro
                     );
                     continue;
                 }
 
-                // 2d. Create valid CRM contact
+                // 2d. Re-check CRM deduplication using the enriched primary phone
+                $enrichedDuplicate = CrmContact::findDuplicate($formattedPhone, $companyName);
+                if ($enrichedDuplicate !== null) {
+                    $this->recordCandidate(
+                        $campaign,
+                        $candidate,
+                        $normalizedName,
+                        ProspectingCandidate::STATUS_DUPLICATE,
+                        'Duplicada no CRM',
+                        null,
+                        $discardSummary,
+                        $enrichment->costMicro
+                    );
+
+                    if ($enrichment->budgetStopped) {
+                        $budgetStopped = true;
+                        break;
+                    }
+                    continue;
+                }
+
+                // 2e. Create enriched valid CRM contact
                 try {
                     $contact = CrmContact::create([
                         'company_name' => $companyName,
                         'primary_phone' => $formattedPhone,
+                        'secondary_phone' => $enrichment->secondaryPhone,
                         'address' => $candidate['address'] ?: null,
                         'website' => $candidate['website'] ?? null,
                         'source' => 'Google Maps',
                         'tag' => 'lista-maps',
                         'niche' => $candidate['niche'] ?? null,
-                        'instagram_handle' => $candidate['instagram_handle'] ?? null,
+                        'owner_name' => $enrichment->ownerName,
+                        'owner_confidence' => $enrichment->ownerConfidence,
+                        'owner_source' => $enrichment->ownerSource,
+                        'instagram_handle' => $enrichment->instagramHandle ?? ($candidate['instagram_handle'] ?? null),
+                        'instagram_active_30d' => $enrichment->instagramActive30d,
+                        'cnpj' => $enrichment->cnpj,
                         'google_rating' => $candidate['google_rating'] ?? null,
                         'google_reviews_count' => $candidate['google_reviews_count'] ?? null,
                         'has_website' => $candidate['has_website'] ?? 'Não',
                         'google_maps_url' => $candidate['google_maps_url'] ?? null,
+                        'review_customer_name' => $enrichment->reviewCustomerName,
+                        'review_praised_service' => $enrichment->reviewPraisedService,
                         'campaign_id' => $campaign->id,
                         'status' => 'novo',
                     ]);
@@ -246,8 +287,14 @@ class ProspectingCampaignRunner
                         ProspectingCandidate::STATUS_DUPLICATE,
                         'Duplicada no CRM',
                         null,
-                        $discardSummary
+                        $discardSummary,
+                        $enrichment->costMicro
                     );
+
+                    if ($enrichment->budgetStopped) {
+                        $budgetStopped = true;
+                        break;
+                    }
                     continue;
                 }
 
@@ -260,22 +307,35 @@ class ProspectingCampaignRunner
                     'has_website' => $candidate['has_website'] ?? 'Não',
                     'status' => ProspectingCandidate::STATUS_CREATED,
                     'contact_id' => $contact->id,
+                    'cost_micro' => $enrichment->costMicro,
                 ]);
 
                 $campaign->valid_created_count++;
+
+                if ($enrichment->budgetStopped) {
+                    $budgetStopped = true;
+                    break;
+                }
             }
 
             $this->persistProgress($campaign, $pool, $executedQueries, $discardSummary);
+
+            if ($budgetStopped) {
+                break;
+            }
         }
 
         // Determine final stage status
         if ($fatalFailure || ($failedDiscoveryCalls > 0 && $successfulDiscoveryCalls === 0 && $campaign->valid_created_count === 0)) {
             $campaign->status = ProspectingCampaign::STATUS_FAILED;
             $campaign->finished_at = now();
+        } elseif ($campaign->valid_created_count >= $campaign->target_count) {
+            $campaign->status = ProspectingCampaign::STATUS_COMPLETED;
+            $campaign->finished_at = now();
         } elseif ($budgetStopped) {
             $campaign->status = ProspectingCampaign::STATUS_BUDGET_STOPPED;
             $campaign->finished_at = now();
-        } elseif ($isPilot && $campaign->valid_created_count >= $stageGoal && $campaign->valid_created_count < $campaign->target_count) {
+        } elseif ($isPilot && $campaign->valid_created_count >= $stageGoal) {
             $campaign->status = ProspectingCampaign::STATUS_AWAITING_APPROVAL;
         } else {
             $campaign->status = ProspectingCampaign::STATUS_COMPLETED;
@@ -344,6 +404,7 @@ class ProspectingCampaignRunner
         string $reason,
         ?int $contactId,
         array &$discardSummary,
+        int $costMicro = 0,
     ): void {
         ProspectingCandidate::create([
             'campaign_id' => $campaign->id,
@@ -355,6 +416,7 @@ class ProspectingCampaignRunner
             'status' => $status,
             'discard_reason' => $reason,
             'contact_id' => $contactId,
+            'cost_micro' => $costMicro,
         ]);
 
         $campaign->discarded_count++;

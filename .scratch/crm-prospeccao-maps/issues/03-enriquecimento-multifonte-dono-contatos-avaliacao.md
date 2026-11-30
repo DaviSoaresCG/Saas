@@ -4,14 +4,14 @@
 
 **Blocked by:** 02 — Campanha de prospecção Google Maps via Treg com filtros, priorização, piloto e teto de orçamento
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] Quando o Google Maps traz apenas telefone fixo ou nenhum telefone, o pipeline busca automaticamente celular/WhatsApp no Instagram (bio e links de WhatsApp), no site oficial e no cadastro do CNPJ antes de marcar a empresa como `"Sem contato"`.
-- [ ] Quando múltiplos telefones são encontrados, o celular com maior probabilidade de ser direto do dono ocupa o Telefone principal (`+55 DDD 9XXXX-XXXX`) e um segundo número válido (celular secundário ou fixo) preenche o Telefone 2.
-- [ ] A busca pelo dono cruza as quatro fontes previstas (CNPJ sócio-administrador, Instagram bio/posts, respostas do proprietário no Google Maps e site) e registra todas as fontes confirmadoras em `Fonte do dono` (ex.: `CNPJ + Instagram`).
-- [ ] A confiança do dono é definida como `Alta` quando duas ou mais fontes independentes concordam com o mesmo nome (normalizando acentos, caixa e pontuação), `Média` quando apenas uma fonte confirma, e permanece vazia junto com `Dono` e `Fonte do dono` quando não houver confirmação — nunca inventando nomes.
-- [ ] O `Nome do contato` salvo no CRM recebe o nome do dono quando a confiança for `Alta` ou `Média`, e o nome da empresa quando o dono não for encontrado; `Nome da empresa` sempre armazena o nome oficial da empresa.
-- [ ] O enriquecimento registra o `@` do Instagram da empresa e marca corretamente se houve publicação nos últimos 30 dias, além de salvar o CNPJ formatado quando localizado.
-- [ ] A leitura das avaliações recentes no Google Maps extrai o primeiro nome do avaliador de uma das avaliações 5 estrelas mais recentes e o serviço ou produto elogiado, preenchendo `Cliente da avaliação` e `Serviço elogiado` no contato.
-- [ ] Todas as chamadas extras de enriquecimento (avaliações, Instagram, site, CNPJ) contabilizam seu custo real em `X-Treg-Cost-Micro` e respeitam o teto rígido de US\$ 0,80 antes de cada disparo.
-- [ ] Testes de feature em Pest com `Http::fake()` validam fallback de celular, priorização de Telefone principal vs Telefone 2, cálculo de confiança `Alta`/`Média`/vazio, registro de Instagram 30 dias, CNPJ e extração de avaliação 5 estrelas.
+- [x] Quando o Google Maps traz apenas telefone fixo ou nenhum telefone, o pipeline busca automaticamente celular/WhatsApp no Instagram (bio e links de WhatsApp), no site oficial e no cadastro do CNPJ antes de marcar a empresa como `"Sem contato"`.
+- [x] Quando múltiplos telefones são encontrados, o celular com maior probabilidade de ser direto do dono ocupa o Telefone principal (`+55 DDD 9XXXX-XXXX`) e um segundo número válido (celular secundário ou fixo) preenche o Telefone 2.
+- [x] A busca pelo dono cruza as quatro fontes previstas (CNPJ sócio-administrador, Instagram bio/posts, respostas do proprietário no Google Maps e site) e registra todas as fontes confirmadoras em `Fonte do dono` (ex.: `CNPJ + Instagram`).
+- [x] A confiança do dono é definida como `Alta` quando duas ou mais fontes independentes concordam com o mesmo nome (normalizando acentos, caixa e pontuação), `Média` quando apenas uma fonte confirma, e permanece vazia junto com `Dono` e `Fonte do dono` quando não houver confirmação — nunca inventando nomes.
+- [x] O `Nome do contato` salvo no CRM recebe o nome do dono quando a confiança for `Alta` ou `Média`, e o nome da empresa quando o dono não for encontrado; `Nome da empresa` sempre armazena o nome oficial da empresa.
+- [x] O enriquecimento registra o `@` do Instagram da empresa e marca corretamente se houve publicação nos últimos 30 dias, além de salvar o CNPJ formatado quando localizado.
+- [x] A leitura das avaliações recentes no Google Maps extrai o primeiro nome do avaliador de uma das avaliações 5 estrelas mais recentes e o serviço ou produto elogiado, preenchendo `Cliente da avaliação` e `Serviço elogiado` no contato.
+- [x] Todas as chamadas extras de enriquecimento (avaliações, Instagram, site, CNPJ) contabilizam seu custo real em `X-Treg-Cost-Micro` e respeitam o teto rígido de US\$ 0,80 antes de cada disparo.
+- [x] Testes de feature em Pest com `Http::fake()` validam fallback de celular, priorização de Telefone principal vs Telefone 2, cálculo de confiança `Alta`/`Média`/vazio, registro de Instagram 30 dias, CNPJ e extração de avaliação 5 estrelas.
