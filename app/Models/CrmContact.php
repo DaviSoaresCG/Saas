@@ -11,7 +11,7 @@ class CrmContact extends Model
     public const STATUSES = ['novo', 'contatado', 'interessado', 'descartado'];
     public const CONFIDENCES = ['Alta', 'Média'];
     public const WEBSITE_FLAGS = ['Não', 'Só Instagram', 'Sim'];
-    public const FILTER_KEYS = ['search', 'tag', 'niche', 'owner_confidence', 'has_website', 'status'];
+    public const FILTER_KEYS = ['search', 'tag', 'niche', 'owner_confidence', 'has_website', 'status', 'campaign_id'];
     public const VALID_BR_DDDS = [
         '11', '12', '13', '14', '15', '16', '17', '18', '19',
         '21', '22', '24', '27', '28',
@@ -45,6 +45,7 @@ class CrmContact extends Model
         'google_maps_url',
         'review_customer_name',
         'review_praised_service',
+        'campaign_id',
         'status',
         'notes',
     ];
@@ -55,7 +56,13 @@ class CrmContact extends Model
             'instagram_active_30d' => 'boolean',
             'google_rating' => 'float',
             'google_reviews_count' => 'integer',
+            'campaign_id' => 'integer',
         ];
+    }
+
+    public function campaign()
+    {
+        return $this->belongsTo(ProspectingCampaign::class, 'campaign_id');
     }
 
     protected static function booted(): void
@@ -259,7 +266,7 @@ class CrmContact extends Model
             $query->where('owner_confidence', $ownerConfidence);
         }
 
-        foreach (['tag', 'niche', 'has_website', 'status'] as $field) {
+        foreach (['tag', 'niche', 'has_website', 'status', 'campaign_id'] as $field) {
             $value = trim((string) ($filters[$field] ?? ''));
             if ($value !== '') {
                 $query->where($field, $value);

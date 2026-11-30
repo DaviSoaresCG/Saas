@@ -4,14 +4,14 @@
 
 **Blocked by:** 01 — Base do CRM de Prospecção no Painel Super Admin
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] Existe um único gateway HTTP para a Treg responsável por autenticar requisições, enviar limite de custo por chamada (`X-Treg-Route-Max-Cost`), ler o gasto real em `X-Treg-Cost-Micro` e acumular o custo exato em microdólares na campanha.
-- [ ] A campanha busca múltiplos termos relacionados aos nichos configurados na região definida e persiste cada candidata avaliada com status (`created`, `discarded`, `duplicate` ou `no_contact`) e motivo explícito de descarte.
-- [ ] Empresas com menos de 3 ou mais de 300 avaliações, ou com nota inferior a 3,0, são descartadas automaticamente e não contam na meta do piloto nem na meta final.
-- [ ] Empresas já presentes no CRM (mesmo telefone normalizado ou mesmo nome normalizado) são ignoradas como duplicadas e não contam na meta de 5 nem na de 25.
-- [ ] A classificação `Tem site?` identifica corretamente `Não` (sem website), `Só Instagram` (links de Instagram, WhatsApp ou agregadores de bio usados como site) e `Sim` (domínio próprio), e o processamento prioriza `Não` primeiro, seguido por `Só Instagram` e só depois `Sim`.
-- [ ] Telefones celulares brasileiros válidos (DDD + 9 dígitos iniciando com 9) são normalizados para `+55 DDD 9XXXX-XXXX`; empresas que permanecem sem celular válido são registradas com motivo `"Sem contato"` e não entram na contagem de válidas.
-- [ ] Ao cadastrar a 5ª empresa nova e válida, a campanha pausa em `awaiting_approval`, calcula custo real gasto e projeção para 25 empresas, e permite aprovação explícita (via tela do Super Admin ou comando Artisan) para continuar até 25 reutilizando o pool de candidatas já descobertas.
-- [ ] Antes de cada chamada paga à Treg, o orquestrador valida o orçamento restante e interrompe a execução em `budget_stopped` caso a próxima chamada possa exceder o teto de US\$ 0,80, mantendo intactos todos os contatos já cadastrados.
-- [ ] Testes de feature em Pest usando `Http::fake()` na borda da Treg cobrem filtros, priorização, deduplicação, formatação de celular, gate do piloto com retomada aprovada e parada rígida no teto de US\$ 0,80.
+- [x] Existe um único gateway HTTP para a Treg responsável por autenticar requisições, enviar limite de custo por chamada (`X-Treg-Route-Max-Cost`), ler o gasto real em `X-Treg-Cost-Micro` e acumular o custo exato em microdólares na campanha.
+- [x] A campanha busca múltiplos termos relacionados aos nichos configurados na região definida e persiste cada candidata avaliada com status (`created`, `discarded`, `duplicate` ou `no_contact`) e motivo explícito de descarte.
+- [x] Empresas com menos de 3 ou mais de 300 avaliações, ou com nota inferior a 3,0, são descartadas automaticamente e não contam na meta do piloto nem na meta final.
+- [x] Empresas já presentes no CRM (mesmo telefone normalizado ou mesmo nome normalizado) são ignoradas como duplicadas e não contam na meta de 5 nem na de 25.
+- [x] A classificação `Tem site?` identifica corretamente `Não` (sem website), `Só Instagram` (links de Instagram, WhatsApp ou agregadores de bio usados como site) e `Sim` (domínio próprio), e o processamento prioriza `Não` primeiro, seguido por `Só Instagram` e só depois `Sim`.
+- [x] Telefones celulares brasileiros válidos (DDD + 9 dígitos iniciando com 9) são normalizados para `+55 DDD 9XXXX-XXXX`; empresas que permanecem sem celular válido são registradas com motivo `"Sem contato"` e não entram na contagem de válidas.
+- [x] Ao cadastrar a 5ª empresa nova e válida, a campanha pausa em `awaiting_approval`, calcula custo real gasto e projeção para 25 empresas, e permite aprovação explícita (via tela do Super Admin ou comando Artisan) para continuar até 25 reutilizando o pool de candidatas já descobertas.
+- [x] Antes de cada chamada paga à Treg, o orquestrador valida o orçamento restante e interrompe a execução em `budget_stopped` caso a próxima chamada possa exceder o teto de US\$ 0,80, mantendo intactos todos os contatos já cadastrados.
+- [x] Testes de feature em Pest usando `Http::fake()` na borda da Treg cobrem filtros, priorização, deduplicação, formatação de celular, gate do piloto com retomada aprovada e parada rígida no teto de US\$ 0,80.

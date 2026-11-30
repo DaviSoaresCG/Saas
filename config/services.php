@@ -58,4 +58,10 @@ return [
             : 'https://sandbox.asaas.com/api/v3',
     ],
 
+    'treg' => [
+        'token' => env('TREG_TOKEN'),
+        'base_url' => env('TREG_BASE_URL', 'https://treg.to'),
+        'default_max_cost_usd' => (float) env('TREG_DEFAULT_MAX_COST_USD', 0.02),
+    ],
+
 ];

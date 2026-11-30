@@ -17,6 +17,11 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('superadmin.crm.campaigns.index') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/25 transition-all">
+                    <i data-lucide="radar" class="h-4 w-4"></i>
+                    Campanhas Maps
+                </a>
                 <a href="{{ route('superadmin.crm.export', array_filter($filters, fn ($v) => $v !== null && $v !== '')) }}"
                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-all">
                     <i data-lucide="download" class="h-4 w-4 text-emerald-400"></i>
