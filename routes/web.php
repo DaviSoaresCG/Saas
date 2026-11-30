@@ -46,6 +46,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
             Route::post('/', 'store')->name('store');
             Route::get('/{campaign}', 'show')->name('show')->whereNumber('campaign');
             Route::post('/{campaign}/approve', 'approve')->name('approve')->whereNumber('campaign');
+            Route::post('/{campaign}/finish', 'finish')->name('finish')->whereNumber('campaign');
         });
 
         Route::controller(SuperAdminCrmController::class)->group(function () {

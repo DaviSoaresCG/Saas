@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProspectingCampaign;
+use App\Services\Prospecting\CampaignReportBuilder;
 use App\Services\Prospecting\ProspectingCampaignRunner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,11 +86,27 @@ class SuperAdminProspectingCampaignController extends Controller
             ->with('success', $message);
     }
 
-    public function show(ProspectingCampaign $campaign): View
+    public function show(ProspectingCampaign $campaign, CampaignReportBuilder $reportBuilder): View
     {
-        $contacts = $campaign->contacts()->orderBy('id')->get();
+        $report = $reportBuilder->build($campaign);
 
-        return view('superadmin.crm.campaigns.show', compact('campaign', 'contacts'));
+        return view('superadmin.crm.campaigns.show', [
+            'campaign' => $campaign,
+            'report' => $report,
+        ]);
+    }
+
+    public function finish(ProspectingCampaign $campaign, ProspectingCampaignRunner $runner): RedirectResponse
+    {
+        if (!$runner->finish($campaign)) {
+            return redirect()
+                ->route('superadmin.crm.campaigns.show', $campaign)
+                ->with('error', 'Apenas campanhas pausadas no piloto podem ser encerradas manualmente.');
+        }
+
+        return redirect()
+            ->route('superadmin.crm.campaigns.show', $campaign)
+            ->with('success', "Campanha encerrada com {$campaign->valid_created_count} contatos válidos do lote piloto.");
     }
 
     public function approve(ProspectingCampaign $campaign, ProspectingCampaignRunner $runner): RedirectResponse
@@ -101,6 +118,18 @@ class SuperAdminProspectingCampaignController extends Controller
         }
 
         $campaign = $runner->approveAndContinue($campaign);
+
+        if ($campaign->status === ProspectingCampaign::STATUS_FAILED) {
+            return redirect()
+                ->route('superadmin.crm.campaigns.show', $campaign)
+                ->with('error', 'A continuação da campanha falhou: ' . ($campaign->last_error ?: 'erro desconhecido.'));
+        }
+
+        if ($campaign->status === ProspectingCampaign::STATUS_RUNNING_FULL) {
+            return redirect()
+                ->route('superadmin.crm.campaigns.show', $campaign)
+                ->with('error', 'Esta campanha já está em execução no momento.');
+        }
 
         $message = $campaign->status === ProspectingCampaign::STATUS_BUDGET_STOPPED
             ? sprintf(

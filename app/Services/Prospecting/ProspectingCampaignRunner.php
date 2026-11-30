@@ -55,6 +55,20 @@ class ProspectingCampaignRunner
         return $this->runLocked($campaign, $campaign->target_count, isPilot: false);
     }
 
+    public function finish(ProspectingCampaign $campaign): bool
+    {
+        $updated = ProspectingCampaign::where('id', $campaign->id)
+            ->where('status', ProspectingCampaign::STATUS_AWAITING_APPROVAL)
+            ->update([
+                'status' => ProspectingCampaign::STATUS_COMPLETED,
+                'finished_at' => now(),
+            ]);
+
+        $campaign->refresh();
+
+        return $updated > 0;
+    }
+
     private function runLocked(ProspectingCampaign $campaign, int $stageGoal, bool $isPilot): ProspectingCampaign
     {
         $lock = Cache::lock("prospecting-campaign:{$campaign->id}", 120);

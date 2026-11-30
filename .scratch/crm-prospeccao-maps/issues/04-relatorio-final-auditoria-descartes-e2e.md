@@ -4,11 +4,11 @@
 
 **Blocked by:** 03 — Enriquecimento multi-fonte de dono, telefones, Instagram, CNPJ e avaliação 5 estrelas
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] A visualização da campanha no Painel Super Admin e a saída do comando Artisan exibem a tabela consolidada com as colunas exigidas: empresa, dono, confiança, telefone, telefone 2, nota, avaliações, tem site e cliente da avaliação (com serviço elogiado acessível).
-- [ ] O resumo gerencial apresenta exatamente quantos donos foram encontrados (total, confiança Alta e confiança Média), quantas empresas válidas foram cadastradas, quantas foram descartadas com o detalhamento por motivo e o gasto total exato em US\$.
-- [ ] Quando a campanha está pausada em `awaiting_approval` após o piloto de 5 empresas, o relatório exibe o custo real das 5, a projeção de custo para completar 25 e ações claras para aprovar a continuação ou encerrar ali.
-- [ ] Quando a campanha é interrompida em `budget_stopped` para não ultrapassar US\$ 0,80, o relatório indica claramente o motivo da parada e apresenta integralmente todos os contatos já cadastrados e descartes registrados até aquele momento.
-- [ ] O Super Admin consegue exportar em CSV os contatos filtrados especificamente por aquela campanha.
-- [ ] Testes E2E em Pest com `Http::fake()` validam duas jornadas completas: (1) piloto de 5 empresas $\rightarrow$ pausa com projeção $\rightarrow$ aprovação $\rightarrow$ conclusão de 25 empresas novas válidas com deduplicação e relatório fiel; e (2) interrupção automática antes de estourar US\$ 0,80 preservando contatos e relatório completo.
+- [x] A visualização da campanha no Painel Super Admin e a saída do comando Artisan exibem a tabela consolidada com as colunas exigidas: empresa, dono, confiança, telefone, telefone 2, nota, avaliações, tem site e cliente da avaliação (com serviço elogiado acessível).
+- [x] O resumo gerencial apresenta exatamente quantos donos foram encontrados (total, confiança Alta e confiança Média), quantas empresas válidas foram cadastradas, quantas foram descartadas com o detalhamento por motivo e o gasto total exato em US\$.
+- [x] Quando a campanha está pausada em `awaiting_approval` após o piloto de 5 empresas, o relatório exibe o custo real das 5, a projeção de custo para completar 25 e ações claras para aprovar a continuação ou encerrar ali.
+- [x] Quando a campanha é interrompida em `budget_stopped` para não ultrapassar US\$ 0,80, o relatório indica claramente o motivo da parada e apresenta integralmente todos os contatos já cadastrados e descartes registrados até aquele momento.
+- [x] O Super Admin consegue exportar em CSV os contatos filtrados especificamente por aquela campanha.
+- [x] Testes E2E em Pest com `Http::fake()` validam duas jornadas completas: (1) piloto de 5 empresas $\rightarrow$ pausa com projeção $\rightarrow$ aprovação $\rightarrow$ conclusão de 25 empresas novas válidas com deduplicação e relatório fiel; e (2) interrupção automática antes de estourar US\$ 0,80 preservando contatos e relatório completo.
