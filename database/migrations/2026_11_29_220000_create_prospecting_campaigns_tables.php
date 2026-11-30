@@ -51,7 +51,7 @@ return new class extends Migration
             $table->unsignedBigInteger('cost_micro')->default(0);
             $table->timestamps();
 
-            $table->unique(['campaign_id', 'company_name_normalized']);
+            $table->unique(['campaign_id', 'company_name_normalized'], 'prospecting_candidates_campaign_company_unique');
         });
     }
 
