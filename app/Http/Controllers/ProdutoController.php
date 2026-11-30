@@ -49,8 +49,14 @@ class ProdutoController extends Controller
         return view('products.index', compact('user', 'products', 'grupos', 'selectedGrupo', 'search'));
     }
 
-    public function show($slug, $id)
+    public function show($slug, $productParam)
     {
+        $parsed = Products::parseSeoRouteParam((string) $productParam);
+
+        if ($parsed === null) {
+            abort(404);
+        }
+
         $user = app(User::class);
         $relations = $user->isErp() ? ['productImages', 'grupos'] : ['atributos', 'productImages', 'grupos'];
         $query = Products::with($relations);
@@ -59,7 +65,11 @@ class ProdutoController extends Controller
             $query->where('status', true);
         }
 
-        $product = $query->findOrFail($id);
+        $product = $query->findOrFail($parsed['id']);
+
+        if ($parsed['slug'] !== null && $parsed['slug'] !== $product->seoSlug()) {
+            return redirect()->to(tenant_route('products.show', ['product' => $product->seoRouteParam()]), 301);
+        }
 
         ProductClick::recordProductView($product);
 

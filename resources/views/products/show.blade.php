@@ -1,10 +1,10 @@
 <x-store-layout :page-title="$product->name" :slug="$user->slug">
     <div class="mb-6 flex flex-wrap items-center gap-2">
-        <button type="button" onclick="history.back()"
+        <a href="{{ tenant_route('products.index') }}"
             class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--color-primary)] px-3 py-2 text-sm font-semibold text-[var(--text-on-primary)]">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
             Voltar
-        </button>
+        </a>
     </div>
 
     <div class="rounded-2xl border border-[var(--color-primary)]/80 bg-[var(--bg-card)] overflow-hidden shadow-xl shadow-black/20">
@@ -52,7 +52,7 @@
                             <button @click="active = {{ $i }}" type="button"
                                 class="flex-shrink-0 h-14 w-14 rounded-xl overflow-hidden border-2 transition-all"
                                 :class="active === {{ $i }} ? 'border-[var(--color-primary)] opacity-100' : 'border-transparent opacity-50 hover:opacity-75'">
-                                <img src="{{ str_starts_with($img->path ?? '', 'http') ? $img->path : asset('storage/' . $img->path) }}" class="w-full h-full object-cover" alt="">
+                                <img src="{{ str_starts_with($img->path ?? '', 'http') ? $img->path : asset('storage/' . $img->path) }}" class="w-full h-full object-cover" alt="{{ $product->name }} - foto {{ $i + 1 }}">
                             </button>
                         @endforeach
                     </div>

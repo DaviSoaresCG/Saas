@@ -32,10 +32,11 @@
     @endif
 
 </head>
-@push('styles')
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-@endpush
+@if ($loadInterFont ?? true)
+    @push('styles')
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @endpush
+@endif
 
 @push('scripts')
     <script src="https://unpkg.com/lucide@latest"></script>

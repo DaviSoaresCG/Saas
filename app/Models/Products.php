@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Products extends Model
 {
@@ -180,6 +181,41 @@ class Products extends Model
             get: fn ($value, $attributes) => $this->preco_base,
             set: fn ($value) => ['preco_base' => is_numeric($value) ? $value : str_replace(['.', ','], ['', '.'], $value)]
         );
+    }
+
+    /**
+     * Get the normalized SEO slug for the product, falling back to its name.
+     */
+    public function seoSlug(): string
+    {
+        return Str::slug((string) $this->slug) ?: Str::slug((string) $this->nome);
+    }
+
+    /**
+     * Get the canonical route parameter ("{id}-{slug}" or "{id}" when slug is empty).
+     */
+    public function seoRouteParam(): string
+    {
+        $slug = $this->seoSlug();
+
+        return $slug !== '' ? "{$this->id}-{$slug}" : (string) $this->id;
+    }
+
+    /**
+     * Parse a public product route parameter ("{id}" or "{id}-{slug}").
+     *
+     * @return array{id: int, slug: ?string}|null
+     */
+    public static function parseSeoRouteParam(string $param): ?array
+    {
+        if (!preg_match('/^(?<id>[1-9]\d*)(?:-(?<slug>.+))?\z/', $param, $matches)) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $matches['id'],
+            'slug' => isset($matches['slug']) && $matches['slug'] !== '' ? $matches['slug'] : null,
+        ];
     }
 
     /**

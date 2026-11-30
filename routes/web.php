@@ -107,7 +107,7 @@ Route::domain($appDomain)->prefix('{hash}')->where(['hash' => '[a-zA-Z0-9]{12}']
 |--------------------------------------------------------------------------
 */
 Route::domain('{slug}.' . $appDomain)->middleware(['tenant'])->group(function () {
-    Route::get('/', fn () => redirect()->route('products.index'));
+    Route::get('/', fn () => redirect()->route('products.index', [], 301));
 
     // Catálogo público no subdomínio
     registerPublicCatalogRoutes(false);

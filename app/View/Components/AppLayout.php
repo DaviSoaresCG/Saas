@@ -12,6 +12,7 @@ class AppLayout extends Component
         public bool $adminShell = false,
         public ?string $logoUrl = null,
         public ?string $title = null,
+        public bool $loadInterFont = true,
     ) {
 
     }
@@ -25,7 +26,8 @@ class AppLayout extends Component
         $theme = $tenant->theme_name ?? 'default';
         $logoUrl = $this->logoUrl ?? $tenant->logo_url ?? null;
         $title = $this->title ?? ($tenant->store_name ? $tenant->store_name . ' - Catálogo Online' : config('app.name', 'ZapCatálogo'));
+        $loadInterFont = $this->loadInterFont;
 
-        return view('layouts.app', compact('theme', 'logoUrl', 'title'));
+        return view('layouts.app', compact('theme', 'logoUrl', 'title', 'loadInterFont'));
     }
 }

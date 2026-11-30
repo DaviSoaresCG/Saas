@@ -9,26 +9,18 @@
     </style>
 @endpush
 
-@push('scripts')
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
-    </script>
-
-@endpush
 @props(['slug'])
 
-
-<x-app-layout :title="$tabTitle ?? $title ?? null" :logo-url="$storeLogo ?? $logoUrl ?? null">
+<x-app-layout :title="$tabTitle ?? $title ?? null" :logo-url="$storeLogo ?? $logoUrl ?? null" :load-inter-font="false">
     <div class="min-h-screen bg-[var(--bg-page)] font-sans antialiased flex flex-col">
         <header class="sticky top-0 z-20 w-full bg-[var(--bg-page)]/90 backdrop-blur-xl border-b border-[var(--text-base)]/10 transition-all">
             <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3 min-w-0">
-                    @php
-                        $displayLogo = $storeLogo ?? $logoUrl ?? null;
-                    @endphp
+                @php
+                    $displayLogo = $storeLogo ?? $logoUrl ?? null;
+                    $isStorefrontIndex = request()->routeIs('products.index', 'variant.products.index');
+                    $storeNameTag = $isStorefrontIndex ? 'h1' : 'p';
+                @endphp
+                <a href="{{ tenant_route('products.index') }}" class="flex items-center gap-3 min-w-0">
                     @if (!empty($displayLogo))
                         <div class="flex h-16 w-16 sm:h-18 sm:w-18 items-center justify-center rounded-2xl overflow-hidden shrink-0 border border-[var(--text-base)]/10 bg-[var(--bg-card)] shadow-sm">
                             <img src="{{ $displayLogo }}" alt="{{ $storeName }}" class="h-full w-full object-cover">
@@ -39,17 +31,17 @@
                         </div>
                     @endif
                     <div class="min-w-0 flex flex-col justify-center">
-                        <p class="font-serif text-lg sm:text-2xl font-normal text-[var(--text-base)] tracking-tight truncate leading-tight">
+                        <{{ $storeNameTag }} class="font-serif text-lg sm:text-2xl font-normal text-[var(--text-base)] tracking-tight truncate leading-tight">
                             {{ $storeName }}
-                        </p>
+                        </{{ $storeNameTag }}>
                         <p class="text-xs sm:text-sm font-medium text-[var(--text-muted)] tracking-wide truncate">
                             {{ $pageTitle ?: 'Catálogo' }}
                         </p>
                     </div>
-                </div>
+                </a>
                 <nav class="flex items-center gap-2 sm:gap-3 shrink-0">
                     @if(!Route::is('variant.*'))
-                        <a href="{{ route('dashboard') }}"
+                        <a href="{{ route('dashboard') }}" rel="nofollow"
                             class="inline-flex items-center gap-1.5 rounded-full border border-[var(--text-base)]/15 bg-[var(--bg-card)] px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--text-base)] hover:bg-[var(--text-base)]/5 shadow-sm transition-all duration-200">
                             <i data-lucide="layout-dashboard" class="h-4 w-4"></i>
                             <span class="hidden sm:inline">Dashboard</span>
@@ -81,7 +73,7 @@
     </div>
 
     @php
-        $renderModal = (!empty($modalCarrinho) || (($isDirectClient ?? true) && request()->routeIs('products.index', 'variant.products.index')))
+        $renderModal = (!empty($modalCarrinho) || (($isDirectClient ?? true) && $isStorefrontIndex))
             && !request()->routeIs('products.show', 'variant.products.show', 'cart.index', 'variant.cart.index', 'order.finished', 'variant.order.finished');
     @endphp
 

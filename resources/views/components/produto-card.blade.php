@@ -13,15 +13,18 @@
         data-peso="{{ $produto->peso }}"
     @endif
 >
+    @php
+        $productUrl = tenant_route('products.show', ['product' => $produto->seoRouteParam()]);
+    @endphp
     <div class="aspect-[4/3] rounded-t-2xl overflow-hidden">
-        <a href="{{ tenant_route('products.show', ['product' => $produto->id]) }}" class="block h-full">
+        <a href="{{ $productUrl }}" class="block h-full">
             <img class="h-full w-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
-                src="{{ str_starts_with($produto->path ?? '', 'http') ? $produto->path : asset('storage/' . $produto->path) }}" alt="" loading="lazy" />
+                src="{{ str_starts_with($produto->path ?? '', 'http') ? $produto->path : asset('storage/' . $produto->path) }}" alt="{{ $produto->name }}" loading="lazy" />
 
         </a>
     </div>
     <div class="p-3.5 sm:p-5">
-        <a href="{{ tenant_route('products.show', ['product' => $produto->id]) }}"
+        <a href="{{ $productUrl }}"
             class="block text-sm sm:text-base font-bold text-[var(--text-base)] transition-colors line-clamp-2">
             {{ $produto->name }}
         </a>
