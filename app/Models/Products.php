@@ -219,6 +219,34 @@ class Products extends Model
     }
 
     /**
+     * Get the effective numeric price (discounted when a catalog discount session is active).
+     */
+    public function effectivePrice(): ?float
+    {
+        if ($this->valor_com_desconto) {
+            return self::parseMonetaryValue($this->valor_com_desconto);
+        }
+
+        return self::parseMonetaryValue($this->getRawOriginal('preco_base') ?? $this->preco_base);
+    }
+
+    /**
+     * Determine whether the product should be advertised as in stock for the given tenant.
+     */
+    public function isInStockFor(User $tenant): bool
+    {
+        if (!$this->status) {
+            return false;
+        }
+
+        if ($tenant->isErp() && $this->estoque !== null && (int) $this->estoque <= 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Get the discounted price of the product if a catalog session is active.
      */
     public function getValorComDescontoAttribute()

@@ -8,6 +8,7 @@ use App\Models\ProductClick;
 use App\Models\ProductImage;
 use App\Models\Products;
 use App\Models\User;
+use App\Services\Seo\StoreSeoMetadata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -45,8 +46,21 @@ class ProdutoController extends Controller
 
         $products = $query->paginate(25)->withQueryString();
         $grupos = Grupo::all();
+        $grupoAtual = !empty($selectedGrupo) ? $grupos->firstWhere('id', $selectedGrupo) : null;
+        $variant = $this->resolveVariantContext($request);
 
-        return view('products.index', compact('user', 'products', 'grupos', 'selectedGrupo', 'search'));
+        $seo = StoreSeoMetadata::forStorefront(
+            tenant: $user,
+            grupo: $grupoAtual,
+            search: $search,
+            page: max(1, (int) $request->query('page', 1)),
+            isVariant: $variant['isVariant'],
+            catalogoName: $variant['catalogoName'],
+            mostrarNome: $variant['mostrarNome'],
+            variantHash: $variant['hash'],
+        );
+
+        return view('products.index', compact('user', 'products', 'grupos', 'selectedGrupo', 'search', 'seo'));
     }
 
     public function show($slug, $productParam)
@@ -73,7 +87,33 @@ class ProdutoController extends Controller
 
         ProductClick::recordProductView($product);
 
-        return view('products.show', compact('product', 'user'));
+        $variant = $this->resolveVariantContext(request());
+        $seo = StoreSeoMetadata::forProduct(
+            tenant: $user,
+            product: $product,
+            isVariant: $variant['isVariant'],
+            sobConsulta: $variant['sobConsulta'],
+            variantHash: $variant['hash'],
+        );
+
+        return view('products.show', compact('product', 'user', 'seo'));
+    }
+
+    /**
+     * @return array{isVariant: bool, hash: ?string, catalogoName: ?string, mostrarNome: bool, sobConsulta: bool}
+     */
+    private function resolveVariantContext(Request $request): array
+    {
+        $isVariant = $request->routeIs('variant.*');
+        $hash = $request->route('hash') ?? session('catalog_hash');
+
+        return [
+            'isVariant' => $isVariant,
+            'hash' => is_string($hash) ? $hash : null,
+            'catalogoName' => $isVariant ? session('catalog_nome') : null,
+            'mostrarNome' => $isVariant ? (bool) session('catalog_mostrar_nome', true) : true,
+            'sobConsulta' => (bool) session('sob_consulta', false),
+        ];
     }
 
     public function search(Request $request)

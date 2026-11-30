@@ -11,7 +11,7 @@
 
 @props(['slug'])
 
-<x-app-layout :title="$tabTitle ?? $title ?? null" :logo-url="$storeLogo ?? $logoUrl ?? null" :load-inter-font="false">
+<x-app-layout :title="$tabTitle ?? $title ?? null" :logo-url="$storeLogo ?? $logoUrl ?? null" :load-inter-font="false" :seo="$seo ?? null">
     <div class="min-h-screen bg-[var(--bg-page)] font-sans antialiased flex flex-col">
         <header class="sticky top-0 z-20 w-full bg-[var(--bg-page)]/90 backdrop-blur-xl border-b border-[var(--text-base)]/10 transition-all">
             <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-4">

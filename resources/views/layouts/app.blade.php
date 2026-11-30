@@ -7,6 +7,49 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ !empty($title) ? $title : config('app.name', 'ZapCatálogo') }}</title>
 
+    @if (!empty($seo))
+        @if (!empty($seo->description))
+            <meta name="description" content="{{ $seo->description }}">
+        @endif
+        <meta name="robots" content="{{ $seo->robots }}">
+        @if (!empty($seo->canonicalUrl))
+            <link rel="canonical" href="{{ $seo->canonicalUrl }}">
+        @endif
+
+        @if (!empty($seo->ogType))
+            <meta property="og:type" content="{{ $seo->ogType }}">
+            <meta property="og:title" content="{{ $seo->title }}">
+            @if (!empty($seo->description))
+                <meta property="og:description" content="{{ $seo->description }}">
+            @endif
+            @if (!empty($seo->ogUrl))
+                <meta property="og:url" content="{{ $seo->ogUrl }}">
+            @endif
+            @if (!empty($seo->ogSiteName))
+                <meta property="og:site_name" content="{{ $seo->ogSiteName }}">
+            @endif
+            <meta property="og:locale" content="{{ $seo->ogLocale }}">
+            @if (!empty($seo->ogImage))
+                <meta property="og:image" content="{{ $seo->ogImage }}">
+            @endif
+        @endif
+
+        @if (!empty($seo->twitterCard))
+            <meta name="twitter:card" content="{{ $seo->twitterCard }}">
+            <meta name="twitter:title" content="{{ $seo->title }}">
+            @if (!empty($seo->description))
+                <meta name="twitter:description" content="{{ $seo->description }}">
+            @endif
+            @if (!empty($seo->ogImage))
+                <meta name="twitter:image" content="{{ $seo->ogImage }}">
+            @endif
+        @endif
+
+        @foreach ($seo->jsonLd as $schemaBlock)
+            <script type="application/ld+json">{!! json_encode($schemaBlock, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+        @endforeach
+    @endif
+
     <!-- Favicon / Ícone da Aba -->
     @if (!empty($logoUrl))
         <link rel="icon" href="{{ $logoUrl }}">

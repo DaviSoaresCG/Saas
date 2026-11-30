@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use App\Models\Catalogo;
 use App\Models\User;
+use App\Services\Seo\StoreSeoMetadata;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
@@ -18,6 +19,7 @@ class StoreLayout extends Component
     public function __construct(
         public ?string $pageTitle = null,
         public ?string $catalogoHash = null,
+        public ?StoreSeoMetadata $seo = null,
     ) {
         $tenantUser = app(User::class);
         $this->storeName = $tenantUser->store_name ?? 'Loja';
@@ -40,12 +42,20 @@ class StoreLayout extends Component
         }
 
         // Título dinâmico para a guia do navegador
-        if (!empty($this->catalogoName) && $this->mostrarNome) {
-            $this->tabTitle = "{$this->catalogoName} - {$this->storeName}";
-        } elseif (!empty($this->pageTitle)) {
-            $this->tabTitle = "{$this->pageTitle} - {$this->storeName}";
+        if ($this->seo !== null) {
+            $this->tabTitle = $this->seo->title;
         } else {
-            $this->tabTitle = "{$this->storeName} - Catálogo Online";
+            if (!empty($this->catalogoName) && $this->mostrarNome) {
+                $this->tabTitle = "{$this->catalogoName} - {$this->storeName}";
+            } elseif (!empty($this->pageTitle)) {
+                $this->tabTitle = "{$this->pageTitle} - {$this->storeName}";
+            } else {
+                $this->tabTitle = "{$this->storeName} - Catálogo Online";
+            }
+
+            if (request()->routeIs('cart.*', 'variant.cart.*', 'order.finished', 'variant.order.finished')) {
+                $this->seo = StoreSeoMetadata::forOperational($this->tabTitle);
+            }
         }
     }
 
@@ -57,6 +67,7 @@ class StoreLayout extends Component
         $isDirectClient = ($tenantUser->tipo_cliente ?? 'direct') === 'direct';
         $storeLogo = $this->logoUrl;
         $tabTitle = $this->tabTitle;
+        $seo = $this->seo;
 
         $cart = session()->get('cart', []);
         $cartCount = 0;
@@ -64,6 +75,6 @@ class StoreLayout extends Component
             $cartCount = (int) array_sum(array_column($cart, 'quantity'));
         }
 
-        return view('components.store-layout', compact('theme', 'modalCarrinho', 'isDirectClient', 'storeLogo', 'tabTitle', 'cartCount'));
+        return view('components.store-layout', compact('theme', 'modalCarrinho', 'isDirectClient', 'storeLogo', 'tabTitle', 'cartCount', 'seo'));
     }
 }

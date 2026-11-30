@@ -1,4 +1,4 @@
-<x-store-layout :slug="$user->slug">
+<x-store-layout :slug="$user->slug" :seo="$seo ?? null">
     @if (session('success'))
         <div class="mb-6 rounded-xl border border-emerald-500/40 bg-emerald-800 px-4 py-3 text-sm text-white">
             {{ session('success') }}

@@ -1,4 +1,4 @@
-<x-store-layout :page-title="$product->name" :slug="$user->slug">
+<x-store-layout :page-title="$product->name" :slug="$user->slug" :seo="$seo ?? null">
     <div class="mb-6 flex flex-wrap items-center gap-2">
         <a href="{{ tenant_route('products.index') }}"
             class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--color-primary)] px-3 py-2 text-sm font-semibold text-[var(--text-on-primary)]">
