@@ -7,6 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\ProdutoController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\ErpApiController;
 use App\Http\Controllers\SubscriptionController;
@@ -103,9 +104,14 @@ Route::domain($appDomain)->prefix('{hash}')->where(['hash' => '[a-zA-Z0-9]{12}']
 
 /*
 |--------------------------------------------------------------------------
-| 2. Rotas de Subdomínio do Tenant (Catálogo e Área Administrativa)
+| 2. Rotas de Subdomínio do Tenant (SEO, Catálogo e Área Administrativa)
 |--------------------------------------------------------------------------
 */
+Route::domain('{slug}.' . $appDomain)->group(function () {
+    Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('tenant.sitemap');
+    Route::get('/robots.txt', [SeoController::class, 'robotsTenant'])->name('tenant.robots');
+});
+
 Route::domain('{slug}.' . $appDomain)->middleware(['tenant'])->group(function () {
     Route::get('/', fn () => redirect()->route('products.index', [], 301));
 
@@ -176,6 +182,7 @@ Route::domain('{slug}.' . $appDomain)->middleware(['tenant'])->group(function ()
 |--------------------------------------------------------------------------
 */
 Route::domain($appDomain)->group(function () {
+    Route::get('/robots.txt', [SeoController::class, 'robotsMain'])->name('robots');
     Route::get('/', [HomeController::class, 'home'])->name('home');
     Route::get('/plans', [HomeController::class, 'plans'])->name('plans');
     Route::get('/loja-indisponivel', fn () => view('errors.loja-indisponivel'))->name('loja-indisponivel');

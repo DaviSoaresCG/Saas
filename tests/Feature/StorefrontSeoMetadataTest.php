@@ -6,11 +6,6 @@ use App\Models\ProductImage;
 use App\Models\Products;
 use App\Models\User;
 
-function metaTestDomain(): string
-{
-    return (string) env('APP_DOMAIN', 'saas.test');
-}
-
 function extractMetaContent(string $html, string $attrName, string $attrValue): ?string
 {
     $pattern = '/<meta\b[^>]*' . preg_quote($attrName, '/') . '="' . preg_quote($attrValue, '/') . '"[^>]*content="([^"]*)"[^>]*>/i';
@@ -36,7 +31,7 @@ function extractCanonicalHref(string $html): ?string
 }
 
 test('storefront index emits meta description, canonical, robots, open graph and twitter cards with logo and fallback', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     $storeWithLogo = User::factory()->create([
         'tipo_cliente' => 'direct',
@@ -84,7 +79,7 @@ test('storefront index emits meta description, canonical, robots, open graph and
 });
 
 test('storefront group filter, pagination and internal search emit proper title, canonical and robots directives', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     $user = User::factory()->create([
         'tipo_cliente' => 'direct',
@@ -132,7 +127,7 @@ test('storefront group filter, pagination and internal search emit proper title,
 });
 
 test('product detail emits product meta tags, truncated description, fallback description, absolute og:image and canonical slug URL even on legacy /produtos/{id}', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     $user = User::factory()->create([
         'tipo_cliente' => 'direct',
@@ -206,7 +201,7 @@ test('product detail emits product meta tags, truncated description, fallback de
 });
 
 test('variant hash catalogs emit noindex and canonical pointing to official subdomain, and sob_consulta never leaks prices in metadata', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     $user = User::factory()->create([
         'tipo_cliente' => 'direct',
@@ -258,7 +253,7 @@ test('variant hash catalogs emit noindex and canonical pointing to official subd
 });
 
 test('operational pages (cart, order finished and unavailable store) emit noindex nofollow', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     $user = User::factory()->create([
         'tipo_cliente' => 'direct',
@@ -315,7 +310,7 @@ function extractJsonLdBlocks(string $html): array
 }
 
 test('storefront emits valid Store JSON-LD with name, canonical URL, absolute logo and telephone when present', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     $user = User::factory()->create([
         'tipo_cliente' => 'direct',
@@ -356,7 +351,7 @@ test('storefront emits valid Store JSON-LD with name, canonical URL, absolute lo
 });
 
 test('product detail emits valid Product + Offer and BreadcrumbList JSON-LD for direct, ERP out-of-stock, promotional discount and sob_consulta', function () {
-    $domain = metaTestDomain();
+    $domain = appTestDomain();
 
     // 1. Cliente direct com grupo e galeria de imagens
     $directUser = User::factory()->create([

@@ -5,11 +5,6 @@ use App\Models\ProductImage;
 use App\Models\Products;
 use App\Models\User;
 
-function seoTestDomain(): string
-{
-    return (string) env('APP_DOMAIN', 'saas.test');
-}
-
 function assertSingleH1Text(string $html, string $expectedText): void
 {
     preg_match_all('/<h1\b[^>]*>(.*?)<\/h1>/is', $html, $matches);
@@ -69,7 +64,7 @@ test('storefront product cards link to friendly /produtos/{id}-{slug} URLs for d
         'status' => true,
     ]);
 
-    $domain = seoTestDomain();
+    $domain = appTestDomain();
 
     $directResponse = $this->get("http://{$directUser->slug}.{$domain}/produtos");
     $directResponse->assertOk();
@@ -108,7 +103,7 @@ test('product show accepts friendly slug URL, keeps legacy /produtos/{id} return
         'mostrar_nome' => true,
     ]);
 
-    $domain = seoTestDomain();
+    $domain = appTestDomain();
     $subdomainUrl = "http://{$user->slug}.{$domain}";
     $variantUrl = "http://{$domain}/{$catalogo->hash}";
 
@@ -155,7 +150,7 @@ test('subdomain root redirects permanently with 301 to /produtos', function () {
         'plano_expira_em' => now()->addDays(30),
     ]);
 
-    $domain = seoTestDomain();
+    $domain = appTestDomain();
 
     $this->get("http://{$user->slug}.{$domain}/")
         ->assertStatus(301)
@@ -180,7 +175,7 @@ test('storefront renders a single semantic h1 on index and product detail while 
         'status' => true,
     ]);
 
-    $domain = seoTestDomain();
+    $domain = appTestDomain();
     $baseUrl = "http://{$user->slug}.{$domain}";
 
     // 1. Vitrine: único <h1> com o nome da loja, cabeçalho linkado para vitrine e Dashboard com rel="nofollow"
@@ -244,7 +239,7 @@ test('product card images and gallery thumbnails render descriptive alt attribut
     ProductImage::create(['product_id' => $product->id, 'path' => 'path/pulseira-1.jpg', 'ordem' => 0]);
     ProductImage::create(['product_id' => $product->id, 'path' => 'path/pulseira-2.jpg', 'ordem' => 1]);
 
-    $domain = seoTestDomain();
+    $domain = appTestDomain();
     $baseUrl = "http://{$user->slug}.{$domain}";
 
     // Card na vitrine tem alt preenchido com o nome do produto
@@ -278,7 +273,7 @@ test('storefront pages load lucide script and Inter font only once without dupli
         'status' => true,
     ]);
 
-    $domain = seoTestDomain();
+    $domain = appTestDomain();
     $baseUrl = "http://{$user->slug}.{$domain}";
 
     foreach (["{$baseUrl}/produtos", "{$baseUrl}/produtos/{$product->id}-camisa-linho"] as $url) {

@@ -41,7 +41,7 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function appTestDomain(): string
 {
-    // ..
+    return (string) env('APP_DOMAIN', 'saas.test');
 }
