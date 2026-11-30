@@ -101,6 +101,10 @@ test('E2E journey 1: pilot of 5 pauses with projection and report, approval comp
     Http::fake(function ($request) use ($places) {
         $url = $request->url();
 
+        if (str_starts_with($url, 'https://brasilapi.com.br/')) {
+            return Http::response([], 404);
+        }
+
         if ($url === 'https://treg.to/call/treg.google.serp.maps') {
             return Http::response(
                 ['output' => ['places' => $places]],

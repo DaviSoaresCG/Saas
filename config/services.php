@@ -64,4 +64,8 @@ return [
         'default_max_cost_usd' => (float) env('TREG_DEFAULT_MAX_COST_USD', 0.02),
     ],
 
+    'brasilapi' => [
+        'base_url' => env('BRASILAPI_BASE_URL', 'https://brasilapi.com.br'),
+    ],
+
 ];

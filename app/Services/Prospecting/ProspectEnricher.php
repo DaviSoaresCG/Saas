@@ -5,6 +5,7 @@ namespace App\Services\Prospecting;
 use App\Models\CrmContact;
 use App\Models\ProspectingCampaign;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -145,6 +146,24 @@ class ProspectEnricher
                     $cnpjOwner = $this->extractOwnerFromCnpjText($searchText);
                     if ($cnpjOwner !== null) {
                         $ownersBySource['CNPJ'] = $cnpjOwner;
+                    }
+                }
+            }
+        }
+
+        // 3b. Free BrasilAPI CNPJ lookup for official QSA (Sócio-Administrador) and registered phones (US$ 0.00)
+        if ($cnpj !== null) {
+            $brasilApiData = $this->lookupBrasilApiCnpj($cnpj);
+            if ($brasilApiData !== null) {
+                $qsaOwner = $this->extractOwnerFromBrasilApi($brasilApiData);
+                if ($qsaOwner !== null) {
+                    $ownersBySource['CNPJ'] = $qsaOwner;
+                }
+
+                foreach (['ddd_telefone_1', 'ddd_telefone_2'] as $phoneField) {
+                    $rawCnpjPhone = $this->normalizeReceitaFederalPhone((string) ($brasilApiData[$phoneField] ?? ''));
+                    if ($rawCnpjPhone !== '') {
+                        $this->collectPhonesFromText($rawCnpjPhone, 'cnpj', $mobilesBySource, $landlines);
                     }
                 }
             }
@@ -856,5 +875,110 @@ class ProspectEnricher
         $d2 = $rem2 < 2 ? 0 : 11 - $rem2;
 
         return (int) $digits[13] === $d2;
+    }
+
+    /**
+     * Queries the free public BrasilAPI CNPJ endpoint to obtain official QSA and registered phones (US$ 0.00).
+     *
+     * @return ?array<string, mixed>
+     */
+    public function lookupBrasilApiCnpj(string $cnpj): ?array
+    {
+        $digits = preg_replace('/\D/', '', $cnpj) ?? '';
+        if (!$this->isValidCnpj($digits)) {
+            return null;
+        }
+
+        $baseUrl = rtrim((string) config('services.brasilapi.base_url', 'https://brasilapi.com.br'), '/');
+
+        try {
+            $response = Http::acceptJson()
+                ->connectTimeout(5)
+                ->timeout(10)
+                ->get("{$baseUrl}/api/cnpj/v1/{$digits}");
+
+            if (!$response->successful()) {
+                return null;
+            }
+
+            $data = $response->json();
+
+            return is_array($data) ? $data : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Extracts the primary individual owner (Sócio-Administrador / MEI individual) from BrasilAPI CNPJ data.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function extractOwnerFromBrasilApi(array $data): ?string
+    {
+        $qsa = $data['qsa'] ?? [];
+        if (is_array($qsa) && !empty($qsa)) {
+            $fallback = null;
+
+            foreach ($qsa as $member) {
+                if (!is_array($member)) {
+                    continue;
+                }
+
+                // Skip legal entities (identificador_de_socio === 1 is PJ; 2 is PF)
+                if (isset($member['identificador_de_socio']) && (int) $member['identificador_de_socio'] === 1) {
+                    continue;
+                }
+
+                $name = $this->cleanPersonName((string) ($member['nome_socio'] ?? ''));
+                if ($name === null) {
+                    continue;
+                }
+
+                $qualificacao = Str::ascii(mb_strtolower((string) ($member['qualificacao_socio'] ?? ''), 'UTF-8'));
+                if (str_contains($qualificacao, 'administrador') || str_contains($qualificacao, 'titular') || str_contains($qualificacao, 'presidente')) {
+                    return $name;
+                }
+
+                $fallback ??= $name;
+            }
+
+            if ($fallback !== null) {
+                return $fallback;
+            }
+        }
+
+        // Fallback for MEI / Empresário Individual where QSA is empty and razao_social carries the owner's full name
+        $natureza = Str::ascii(mb_strtolower((string) ($data['natureza_juridica'] ?? ''), 'UTF-8'));
+        if (str_contains($natureza, 'empresario') && str_contains($natureza, 'individual')) {
+            $razao = trim((string) ($data['razao_social'] ?? ''));
+            // Strip leading/trailing CNPJ/CPF numeric fragments common in MEI razao_social
+            $stripped = trim(preg_replace('/\b[\d.\-\/]+\b/', ' ', $razao) ?? '');
+            $stripped = trim(preg_replace('/\s+/', ' ', $stripped) ?? '');
+
+            return $this->cleanPersonName($stripped);
+        }
+
+        return null;
+    }
+
+    /**
+     * Receita Federal often stores Brazilian mobile numbers with 10 digits (DDD + 8 digits starting with 6-9).
+     * Inserts the 9th digit when applicable so it is recognized as a valid Brazilian mobile number.
+     */
+    public function normalizeReceitaFederalPhone(string $raw): string
+    {
+        $digits = preg_replace('/\D/', '', $raw) ?? '';
+        if (strlen($digits) === 10) {
+            $ddd = substr($digits, 0, 2);
+            $subscriber = substr($digits, 2, 8);
+            if (in_array($ddd, CrmContact::VALID_BR_DDDS, true) && in_array($subscriber[0], ['6', '7', '8', '9'], true)) {
+                return "({$ddd}) 9{$subscriber}";
+            }
+
+            return "({$ddd}) {$subscriber}";
+        }
+
+        return $raw;
     }
 }

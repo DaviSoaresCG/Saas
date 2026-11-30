@@ -88,6 +88,8 @@ test('enrichment rescues landline-only Google Maps business via Instagram/CNPJ m
                 ],
             ],
         ], 200, ['X-Treg-Cost-Micro' => '900']),
+
+        'https://brasilapi.com.br/api/cnpj/v1/*' => Http::response([], 404),
     ]);
 
     $this->actingAs($superAdmin)->post(route('superadmin.crm.campaigns.store'), [
@@ -417,6 +419,8 @@ test('enrichment extracts mobile and owner from official website and Instagram p
                 ],
             ],
         ], 200, ['X-Treg-Cost-Micro' => '800']),
+
+        'https://brasilapi.com.br/api/cnpj/v1/*' => Http::response([], 404),
     ]);
 
     $this->actingAs($superAdmin)->post(route('superadmin.crm.campaigns.store'), [
@@ -451,4 +455,111 @@ test('enrichment extracts mobile and owner from official website and Instagram p
         ->where('company_name', 'Loja Nome Novo Telefone Duplicado')
         ->where('status', 'duplicate')
         ->exists())->toBeTrue();
+});
+
+test('free BrasilAPI CNPJ lookup extracts QSA Socio-Administrador, MEI owner and 10-digit Receita Federal mobile at zero Treg cost', function () {
+    config()->set('services.treg.token', 'test-treg-token');
+    config()->set('services.treg.base_url', 'https://treg.to');
+    config()->set('services.brasilapi.base_url', 'https://brasilapi.com.br');
+
+    $superAdmin = createSuperAdminForEnrichment();
+
+    Http::fake([
+        'https://treg.to/call/treg.google.serp.maps' => Http::response([
+            'output' => [
+                'places' => [
+                    [
+                        'title' => 'Deloris Moda Feminina',
+                        'phone' => '(63) 99109-4311',
+                        'address' => 'Plano Diretor Sul, Palmas - TO',
+                        'website' => 'https://instagram.com/delorismodafeminina',
+                        'rating' => 5.0,
+                        'reviews' => 41,
+                        'place_id' => 'pid_deloris',
+                    ],
+                    [
+                        'title' => 'Ateliê MEI Palmas',
+                        'phone' => '(63) 3214-7000', // Landline only -> rescued by MEI CNPJ 10-digit mobile!
+                        'address' => 'Centro, Palmas - TO',
+                        'website' => '',
+                        'rating' => 4.8,
+                        'reviews' => 14,
+                        'place_id' => 'pid_mei',
+                    ],
+                ],
+            ],
+        ], 200, ['X-Treg-Cost-Micro' => '1500']),
+
+        'https://treg.to/call/treg.web.search' => function ($request) {
+            $q = (string) ($request['q'] ?? '');
+            if (str_contains($q, 'Deloris')) {
+                return Http::response([
+                    'output' => [
+                        'results' => [
+                            ['snippet' => 'CNPJ 45.530.954/0001-44 - Deloris Moda Feminina'],
+                        ],
+                    ],
+                ], 200, ['X-Treg-Cost-Micro' => '500']);
+            }
+
+            return Http::response([
+                'output' => [
+                    'results' => [
+                        ['snippet' => 'CNPJ 55.910.456/0001-80 - Ateliê MEI Palmas'],
+                    ],
+                ],
+            ], 200, ['X-Treg-Cost-Micro' => '500']);
+        },
+
+        'https://brasilapi.com.br/api/cnpj/v1/45530954000144' => Http::response([
+            'razao_social' => 'BARBOSA & CARMELLE LTDA',
+            'natureza_juridica' => 'Sociedade Empresária Limitada',
+            'ddd_telefone_1' => '6384681913', // 10-digit Receita mobile -> +55 63 98468-1913
+            'qsa' => [
+                [
+                    'nome_socio' => 'LORENA CARMELLE CERQUEIRA MEDEIROS VIANA',
+                    'qualificacao_socio' => 'Sócio-Administrador',
+                    'identificador_de_socio' => 2,
+                ],
+            ],
+        ], 200),
+
+        'https://brasilapi.com.br/api/cnpj/v1/55910456000180' => Http::response([
+            'razao_social' => '55.910.456 PAULA REGINA OLIVEIRA',
+            'natureza_juridica' => 'Empresário (Individual)',
+            'ddd_telefone_1' => '6384018785', // 10-digit Receita mobile -> +55 63 98401-8785
+            'qsa' => [],
+        ], 200),
+
+        'https://treg.to/call/*' => Http::response(['output' => []], 200, ['X-Treg-Cost-Micro' => '0']),
+    ]);
+
+    $this->actingAs($superAdmin)->post(route('superadmin.crm.campaigns.store'), [
+        'name' => 'Teste BrasilAPI QSA',
+        'niches' => 'Roupas/Moda',
+        'region' => 'Palmas e entorno, Tocantins',
+        'target_count' => 2,
+        'pilot_count' => 2,
+        'budget_cap_usd' => 0.80,
+    ]);
+
+    $campaign = ProspectingCampaign::where('name', 'Teste BrasilAPI QSA')->first();
+    // BrasilAPI added US$ 0.00 -> total cost is only 1500 + 500 + 500 = 2500 micro
+    expect($campaign->spent_micro)->toBe(2500);
+    expect($campaign->valid_created_count)->toBe(2);
+
+    $deloris = CrmContact::where('company_name', 'Deloris Moda Feminina')->first();
+    expect($deloris->owner_name)->toBe('Lorena Carmelle Cerqueira Medeiros Viana');
+    expect($deloris->owner_confidence)->toBe('Média');
+    expect($deloris->owner_source)->toBe('CNPJ');
+    expect($deloris->contact_name)->toBe('Lorena Carmelle Cerqueira Medeiros Viana');
+    expect($deloris->primary_phone)->toBe('+55 63 98468-1913');
+    expect($deloris->secondary_phone)->toBe('+55 63 99109-4311');
+
+    $mei = CrmContact::where('company_name', 'Ateliê MEI Palmas')->first();
+    expect($mei->owner_name)->toBe('Paula Regina Oliveira');
+    expect($mei->owner_confidence)->toBe('Média');
+    expect($mei->owner_source)->toBe('CNPJ');
+    expect($mei->primary_phone)->toBe('+55 63 98401-8785');
+    expect($mei->secondary_phone)->toBe('(63) 3214-7000');
 });
